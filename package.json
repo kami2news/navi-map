@@ -1,0 +1,1 @@
+{"name":"navi-map","private":true,"type":"module","license":"UNLICENSED","devDependencies":{"maplibre-gl":"^6.0.0","pmtiles":"^4.0.0"},"dependencies":{"@mapbox/vector-tile":"^3.0.0","pbf":"^5.2.1","vt-pbf":"^3.1.3"}}

@@ -1,0 +1,87 @@
+<!--
+主役:        地図そのもの（この色と線で、読みやすく疲れにくいか）
+主役の見せ方: 地図を画面いっぱいに。数字の帯は置かない
+次の一歩:     場所・使う場面・時間を切り替えて見比べる（primary のボタンは置かない）
+画面の型:     設定（その場で効く）
+まとまり:     操作の帯・地図
+使う部品:     km1-seg・km1-label・km1-select
+-->
+<div class="nm">
+  <header class="nm__bar">
+    <h1 class="nm__title">専用マップの見本</h1>
+    <div class="nm__f"><span class="km1-label" id="l-spot">場所</span><div role="radiogroup" aria-labelledby="l-spot" class="km1-seg" data-key="spot"><button type="button" role="radio" class="km1-seg__opt" data-value="tsurugamine"><span>鶴ヶ峰</span></button><button type="button" role="radio" class="km1-seg__opt" data-value="shutoko"><span>首都高</span></button><button type="button" role="radio" class="km1-seg__opt" data-value="utsunomiya"><span>宇都宮</span></button></div></div>
+    <div class="nm__f"><span class="km1-label" id="l-mode">使う場面</span><div role="radiogroup" aria-labelledby="l-mode" class="km1-seg" data-key="mode"><button type="button" role="radio" class="km1-seg__opt" data-value="plan"><span>計画用</span></button><button type="button" role="radio" class="km1-seg__opt" data-value="drive"><span>運転用</span></button></div></div>
+    <div class="nm__f"><span class="km1-label" id="l-time">時間</span><div role="radiogroup" aria-labelledby="l-time" class="km1-seg" data-key="time"><button type="button" role="radio" class="km1-seg__opt" data-value="day"><span>昼</span></button><button type="button" role="radio" class="km1-seg__opt" data-value="night"><span>夜</span></button></div></div>
+    <div class="nm__f" id="f-car"><label class="km1-label" for="car">車の幅（とても狭い道を赤紫で示す）</label><select id="car" class="km1-select"><option value="kei">軽</option><option value="small">5 ナンバー</option><option value="normal">1.80 m まで</option><option value="large">1.90 m まで</option><option value="xlarge">1.90 m 超</option></select></div>
+  </header>
+  <div id="map" class="nm__map" role="region" aria-label="地図"></div>
+</div>
+<style>
+body { margin: 0; }
+.app { padding: 0; max-width: none; margin: 0; }
+.nm { display: flex; flex-direction: column; height: 100dvh; background: var(--surface); color: var(--ink); }
+.nm__bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-md) var(--space-xl); padding: var(--space-md) var(--space-lg); border-bottom: 1px solid var(--stroke); }
+.nm__title { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; align-self: center; }
+.nm__f { display: flex; flex-direction: column; gap: var(--space-xs); }
+.nm__map { flex: 1; min-height: 0; }
+.maplibregl-map { font: 400 12px/18px var(--font-sans); }
+.maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib { max-width: calc(100vw - 16px); padding: 0 var(--space-xs); }
+[data-theme="dark"] .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib { background: var(--surface); color: var(--ink-secondary); }
+[data-theme="dark"] .maplibregl-ctrl-group { background: var(--surface); }
+[data-theme="dark"] .maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: invert(1); }
+@media (max-width: 639px) { .nm__bar { gap: var(--space-sm) var(--space-lg); } .nm__title { width: 100%; } }
+</style>
+<script type="module">
+import * as ml from './web/vendor/maplibre-gl.mjs';
+import { Protocol } from './web/vendor/pmtiles.mjs';
+import { mapStyle } from './style/style.mjs';
+const url = new URL('.', location.href).href.replace(/\/$/, '');
+ml.addProtocol('pmtiles', new Protocol().tile);
+const [spots, routes] = await Promise.all(['spots.json', 'data/routes-map.json'].map(async (f) => (await fetch(`${url}/${f}`)).json()));
+const h = new Date().getHours(), AT = { tsurugamine: 0.47, shutoko: 0.45, utsunomiya: 0.42 };
+const st = { spot: 'tsurugamine', mode: 'plan', time: h >= 17 || h < 6 ? 'night' : 'day', car: 'large', ...Object.fromEntries([...new URLSearchParams(location.hash.slice(1))].filter(([k]) => ['spot', 'mode', 'time', 'car'].includes(k))) };
+if (!spots[st.spot]) st.spot = 'tsurugamine';
+/** 経路の途中に車を置き、進む向きを上にする */
+function car(id) {
+  const line = routes[id].data.features[0].geometry.coordinates, K = Math.cos(line[0][1] * Math.PI / 180);
+  const d = line.map((p, i) => (i ? Math.hypot((p[0] - line[i - 1][0]) * K, p[1] - line[i - 1][1]) : 0)), tot = d.reduce((a, b) => a + b);
+  const pos = (s) => { let i = 1; while (i < line.length - 1 && s > d[i]) s -= d[i++]; const t = d[i] ? Math.min(1, s / d[i]) : 0; return line[i].map((v, k) => line[i - 1][k] + (v - line[i - 1][k]) * t); };
+  const a = pos(tot * AT[id]), b = pos(tot * AT[id] + 0.0012);
+  return { at: a, bearing: Math.atan2((b[0] - a[0]) * K, b[1] - a[1]) * 180 / Math.PI };
+}
+function style() {
+  const night = st.time === 'night', s = mapStyle({ mode: st.mode, night, car: st.car, url });
+  s.sources.route.data = routes[st.spot].data;
+  if (st.mode === 'drive') { const c = car(st.spot); s.sources.me = { type: 'geojson', data: { type: 'Point', coordinates: c.at } }; s.layers.push({ id: 'me', type: 'symbol', source: 'me', layout: { 'icon-image': night ? 'me-n' : 'me', 'icon-allow-overlap': true, 'icon-rotation-alignment': 'map', 'icon-pitch-alignment': 'map', 'icon-rotate': c.bearing, 'icon-size': 1.3 } }); }
+  return s;
+}
+function camera() {
+  if (st.mode === 'drive') { const c = car(st.spot); return { center: c.at, bearing: c.bearing, zoom: 15.8, pitch: 50, padding: { top: map ? map.getContainer().clientHeight * 0.42 : 0, bottom: 0, left: 0, right: 0 } }; }
+  return { center: spots[st.spot].center, bearing: 0, zoom: 14.3, pitch: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 } };
+}
+let map = null;
+const paint = () => {
+  document.documentElement.dataset.theme = st.time === 'night' ? 'dark' : 'light';
+  for (const g of document.querySelectorAll('.km1-seg')) for (const o of g.querySelectorAll('.km1-seg__opt')) { const on = o.dataset.value === st[g.dataset.key]; o.setAttribute('aria-checked', on); o.tabIndex = on ? 0 : -1; o.classList.toggle('km1-seg__opt--on', on); }
+  document.getElementById('f-car').hidden = st.mode === 'drive'; document.getElementById('car').value = st.car;
+  history.replaceState(null, '', `#${new URLSearchParams(st)}`);
+};
+paint();
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+map = new ml.Map({ container: 'map', style: style(), ...camera(), minZoom: 11, maxZoom: 19, maxPitch: 60, attributionControl: false });
+map.addControl(new ml.AttributionControl({ compact: false }), 'bottom-right');
+map.addControl(new ml.NavigationControl({ visualizePitch: true }), 'top-right');
+map.jumpTo(camera());
+globalThis.map = map; // 確認用
+function set(k, v) {
+  if (st[k] === v) return;
+  st[k] = v; paint(); map.setStyle(style(), { diff: true });
+  if (k === 'spot') map.jumpTo(camera()); else if (k === 'mode') map.easeTo({ ...camera(), duration: still ? 0 : 600 });
+}
+for (const g of document.querySelectorAll('.km1-seg')) {
+  const o = [...g.querySelectorAll('.km1-seg__opt')], pick = (b, f) => { set(g.dataset.key, b.dataset.value); if (f) b.focus(); };
+  g.addEventListener('click', (e) => { const b = e.target.closest('.km1-seg__opt'); if (b) pick(b); });
+  g.addEventListener('keydown', (e) => { const i = o.indexOf(document.activeElement), d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (d && i >= 0) { e.preventDefault(); pick(o[(i + d + o.length) % o.length], true); } });
+}
+document.getElementById('car').addEventListener('change', (e) => set('car', e.target.value));
+</script>
