@@ -1523,7 +1523,7 @@ globalThis.map = map; // 確認用
 const load = Object.assign(document.createElement('p'), { className: 'nm__load km1-spinner' }); load.setAttribute('role', 'status'); map.getContainer().append(load);
 let wait = null, failed = false;
 const tell = (t, ring) => { if (load.textContent === t) return; load.textContent = t; if (ring) load.prepend(Object.assign(document.createElement('span'), { className: 'km1-spinner__ring' })); };
-const roadsReady = () => { try { return map.isSourceLoaded('roads'); } catch { return false; } };
+const roadsReady = () => !!map.getSource('roads') && map.isSourceLoaded('roads'); // 準備の前に聞くと、コンソールに誤りが出る
 const watch = () => {
   if (roadsReady()) { clearTimeout(wait); wait = null; if (!failed) tell(''); return; }
   wait ??= setTimeout(() => { wait = null; if (!failed && !roadsReady()) tell('道路を読み込んでいます', true); }, 400);
