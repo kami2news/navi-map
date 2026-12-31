@@ -11,6 +11,11 @@ for s, c, at in (('tsurugamine', '139.548,35.4745', .47), ('shutoko', '139.7760,
         V[f'{s}-kakudai-{d}'] = f'spot={s}&mode=plan&night={n}&c={c}&z=16.4'
         V[f'{s}-magaru-{d}'] = f'spot={s}&mode=drive&night={n}&at={at}&z=16.8&p=0'
         V[f'{s}-unten-hiroiki-{d}'] = f'spot={s}&mode=drive&night={n}&c={c}&z=13'
+# 立体交差（要件 B5）: 上下を目で確かめる 10 か所
+#   高速の階層の種類が多い所を、データから選んだ（首都高の JCT など）
+for k, c in (('01', '139.5928,35.5174'), ('02', '139.6856,35.6498'), ('03', '139.6823,35.4633'), ('04', '139.7884,35.6823'), ('05', '139.6028,35.5444'), ('06', '139.7884,35.5201'), ('07', '139.6425,35.4389'), ('08', '139.4801,35.5065'), ('09', '139.2547,35.6417'), ('10', '139.858,35.8364'), ('11', '139.3773,35.4227'), ('12', '139.5398,35.5444')):
+    z = 16.4
+    V[f'ueshita-{k}'] = f'spot=shutoko&mode=plan&night=0&route=0&c={c}&z={z}'
 async def main():
     os.makedirs('shots', exist_ok=True); pat = sys.argv[1] if len(sys.argv) > 1 else ''
     async with async_playwright() as p:

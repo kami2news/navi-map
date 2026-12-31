@@ -1,0 +1,77 @@
+name: 地図を作り直して公開する
+# 素材の取得から公開まで 1 回で行う（要件 D1）。毎月 1 日の早朝（日本時間）に作り直す（要件 D2）
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 18 1 * *'
+  push:
+    branches: [main]
+    paths: ['style/**', 'tools/**', 'web/**', 'assets/**', 'index.html', 'spots.json', 'data/**', '.github/workflows/build.yml']
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: 経路計算のデータ（関東だけ）
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/kami2news/best-drivable-route.git ../navi
+          cd ../navi && git sparse-checkout set --no-cone '/app/*.js' '/prep/' '/engine/' '/package.json' '/data/regions/shutoken*' '/data/regions/coverage.js' '/data/regions/*.json'
+          echo "NAVI_SHA=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - name: 道具
+        run: |
+          npm ci
+          pip install -q osmium==4.* tippecanoe==2.72.0 numpy pillow playwright
+          curl -fsSL https://github.com/protomaps/go-pmtiles/releases/download/v1.28.0/go-pmtiles_1.28.0_Linux_x86_64.tar.gz | tar xz -C /tmp && sudo install /tmp/pmtiles /usr/local/bin/go-pmtiles
+      - name: 素材（OpenStreetMap と Protomaps）
+        run: |
+          mkdir -p build/part data
+          curl -fsSL --retry 3 -o build/kanto.osm.pbf https://download.openstreetmap.fr/extracts/asia/japan/kanto-latest.osm.pbf
+          for d in 1 2 3 4 5; do u=https://build.protomaps.com/$(date -u -d "$d day ago" +%Y%m%d).pmtiles; if curl -fsIL -o /dev/null "$u"; then echo "$u"; go-pmtiles extract "$u" build/bg-kanto.pmtiles --bbox=138.39,34.60,141.13,37.16 --maxzoom=14 --download-threads=8 > /dev/null; break; fi; done
+          test -s build/bg-kanto.pmtiles
+      - name: 道路・文字・背景
+        run: |
+          python tools/osm-levels.py build/kanto.osm.pbf
+          python tools/osm-points.py build/kanto.osm.pbf
+          rm build/kanto.osm.pbf
+          for i in 0 1; do node --max-old-space-size=6000 tools/build-roads.mjs ../navi $i/2 & p[$i]=$!; done; wait ${p[0]}; wait ${p[1]}
+          sh tools/build-tiles.sh
+      - name: 検査（番号・上下・駅名・配色・容量）
+        run: |
+          python tools/check-ids.py build/part/roads-*.geojsonl
+          node --max-old-space-size=9000 tools/check-levels.mjs build/part/roads-*.geojsonl
+          node tools/check-stations.mjs
+          node tools/check.mjs
+          s=$(du -cm data | tail -1 | cut -f1); echo "$s MB（上限 1,000 MB）"; test "$s" -lt 900
+      - name: 画面の検査（20 地点 × 3 縮尺 × 昼夜）
+        run: |
+          node tools/serve.mjs & sleep 1
+          CHROME=$(which google-chrome) python tools/regress.py http://localhost:8770 $(curl -fsI https://kami2news.github.io/navi-map/data/labels.pmtiles > /dev/null && echo https://kami2news.github.io/navi-map)
+          python tools/weight.py || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: gamen, path: shots/regress, retention-days: 30, if-no-files-found: ignore }
+      - name: 公開する物をまとめる
+        run: |
+          mkdir site && cp -r index.html spots.json style web assets data docs .nojekyll site/
+          printf '{"built":"%s","navi":"%s","map":"%s"}\n' "$(date -u +%FT%TZ)" "$NAVI_SHA" "${GITHUB_SHA::7}" > site/data/version.json
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4

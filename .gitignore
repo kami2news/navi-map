@@ -3,3 +3,4 @@ build/
 shots/
 src/
 __pycache__/
+data/*.pmtiles

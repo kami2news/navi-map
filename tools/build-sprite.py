@@ -29,7 +29,7 @@ icons = {**shields('', '#2A5A9E', '#2A5A9E', '#3B7A57', '#FFFFFF'), **shields('-
          **marks('', '#FBFAF6', '#7D7A72', '#4A4944', '#B4483B', '#D9A93C', '#4C8E66', '#4A6FA5'),
          **marks('-n', '#3A3C3D', '#85837C', '#D0CCC1', '#B9695C', '#B9974D', '#6C9A7D', '#7F98B8'),
          'me': svg(40, 40, '<circle cx="20" cy="20" r="18.5" fill="#FFFFFF" stroke="#10218B" stroke-width="2"/><path d="M20 7L30 30L20 25L10 30Z" fill="#10218B"/>'),
-         'me-n': svg(40, 40, '<circle cx="20" cy="20" r="18.5" fill="#1D2023" stroke="#F0C180" stroke-width="2"/><path d="M20 7L30 30L20 25L10 30Z" fill="#F0C180"/>')}
+         'me-n': svg(40, 40, '<circle cx="20" cy="20" r="18.5" fill="#1D2023" stroke="#B3DBD7" stroke-width="2"/><path d="M20 7L30 30L20 25L10 30Z" fill="#B3DBD7"/>')}
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     for px, sfx in ((1, ''), (2, '@2x')):
