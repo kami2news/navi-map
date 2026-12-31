@@ -84,7 +84,7 @@ function wayNear(lon, lat, ang, m, ok, turn = 0.44) {
   }
   return best;
 }
-const tally = {};
+const tally = {}, crosses = new Map(); // 上下が決まらなかった交わり [区間 ID, 格, 経度, 緯度, その道の向き, 高速の向き, 長さ]
 /** 区間の階層 [階層, トンネルか]。高速（OpenStreetMap から作った区間）は同じ線、ほかは橋・トンネルの印がある区間だけを近くの線と合わせる */
 function levelOf(l, g) {
   const s = l.structure === 'bridge' ? 1 : l.structure === 'tunnel' ? -1 : 0, osm = l.id.startsWith('hw');
@@ -115,7 +115,7 @@ function resolve(ls, geom) {
       const t = ((a[0] - p[0]) * (b[1] - a[1]) - (a[1] - p[1]) * (b[0] - a[0])) / d, u = ((a[0] - p[0]) * (q[1] - p[1]) - (a[1] - p[1]) * (q[0] - p[0])) / d;
       if (t < 0 || t > 1 || u < 0 || u > 1) continue;
       const w = wayNear(p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1]), Math.atan2((q[1] - p[1]) * KY, (q[0] - p[0]) * KX), 25, (v) => !v.mw && v.lv !== 0, 0.6);
-      if (w) { l._lv = w.lv; l._tn = w.s < 0; done = true; tally['交わりで決めた'] = (tally['交わりで決めた'] ?? 0) + 1; } else tally['交わりで決まらない'] = (tally['交わりで決まらない'] ?? 0) + 1;
+      if (w) { l._lv = w.lv; l._tn = w.s < 0; done = true; tally['交わりで決めた'] = (tally['交わりで決めた'] ?? 0) + 1; } else { tally['交わりで決まらない'] = (tally['交わりで決まらない'] ?? 0) + 1; const deg = (u, v) => Math.atan2((v[1] - u[1]) * KY, (v[0] - u[0]) * KX) * 180 / Math.PI; crosses.set(l.id, [l.id, l._cls, +(p[0] + t * (q[0] - p[0])).toFixed(6), +(p[1] + t * (q[1] - p[1])).toFixed(6), Math.round(deg(p, q)), Math.round(deg(a, b)), Math.round(l.lengthM)]); }
       return;
     } }); }
   }
@@ -195,5 +195,6 @@ for (const [bx, by_] of blocks) {
   if (++nb % 10 === 0) console.error(`${nb}/${blocks.length} ${((Date.now() - t0) / 1000).toFixed(0)} 秒`);
 }
 for (const k of Object.keys(fd)) { flush(k); fs.closeSync(fd[k]); }
+fs.writeFileSync(`build/part/cross-${PART}.json`, JSON.stringify([...crosses.values()]));
 fs.writeFileSync(`build/part/count-${PART}.json`, JSON.stringify({ total, level: tally }));
 console.log(blocks.length, '区切り', total, tally, ((Date.now() - t0) / 1000).toFixed(0), '秒');
