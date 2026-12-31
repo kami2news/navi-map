@@ -8,6 +8,7 @@ ml.addProtocol('pmtiles', new Protocol().tile);
 const q = Object.fromEntries(new URLSearchParams(location.search));
 const routes = await (await fetch(url + '/data/routes-map.json')).json();
 const st = mapStyle({ mode: q.mode, night: q.night === '1', url });
+if (q.line) for (const l of st.layers) if (l.id === 'route') l.paint['line-color'] = '#' + q.line; // 色を比べるとき
 if (q.route !== '0') st.sources.route.data = routes[q.spot].data;
 const line = routes[q.spot].data.features[0].geometry.coordinates;
 let cam = { center: (q.c || '').split(',').map(Number), zoom: +q.z, pitch: +(q.p || 0), bearing: +(q.b || 0) };
@@ -22,6 +23,10 @@ document.body.classList.toggle('night', q.night === '1');
 const map = new ml.Map({ container: 'm', style: st, ...cam, attributionControl: { compact: false }, fadeDuration: 0, canvasContextAttributes: { preserveDrawingBuffer: true }, ...(q.at ? {} : {}) });
 if (q.at) map.setPadding({ top: innerHeight * 0.42, bottom: 0, left: 0, right: 0 });
 map.on('error', (e) => console.error(e.error?.message || e));
+if (q.jam) map.on('load', () => { // 渋滞の色との見分けを見るための、仮の線（実際の渋滞ではない）
+  const cut = (a, b) => ({ type: 'Feature', properties: { c: a }, geometry: { type: 'LineString', coordinates: line.slice(Math.floor(line.length * a), Math.ceil(line.length * b)) } });
+  map.addSource('jam', { type: 'geojson', data: { type: 'FeatureCollection', features: [cut(+q.at - .05, +q.at + .1)] } });
+  map.addLayer({ id: 'jam', type: 'line', source: 'jam', paint: { 'line-color': '#E8923A', 'line-width': 6, 'line-offset': 16 } }, 'route-case'); });
 map.on('idle', () => { document.title = 'done'; });
 globalThis.map = map;
 </script>

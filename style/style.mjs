@@ -45,7 +45,8 @@ export function mapStyle({ mode = 'plan', night = false, car = 'large', url = '.
   const text = (color = C.text, halo = 1.8) => ({ 'text-color': color, 'text-halo-color': C.halo, 'text-halo-width': halo });
   const sym = (id, source, layer, minzoom, filter, layout, paint = {}) => L.push({ id, type: 'symbol', source, ...(layer ? { 'source-layer': layer } : {}), minzoom, ...(filter ? { filter } : {}), layout, paint });
   if (!drive) sym('oneway', 'roads', 'roads', 16, ['all', ['has', 'ow'], ['!=', ['get', 'cls'], 'highway']], { 'symbol-placement': 'line', 'symbol-spacing': 140, 'icon-image': `oneway${S}`, 'icon-rotation-alignment': 'map', 'icon-size': 0.8 });
-  sym('road-name', 'names', 'names', drive ? 14.5 : 14, ['all', ['has', 'name'], ['in', ['get', 'cls'], ['literal', drive ? ['wide', 'pref', 'national', 'highway'] : CLASSES]]],
+  // 運転用は、名前と番号を経路の上だけに出す（DEC-040）。まわりの道の名前は出さない
+  if (!drive) sym('road-name', 'names', 'names', 14, ['has', 'name'],
     { 'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-font': drive ? BOLD : FONT, 'text-size': drive ? 16 : ['interpolate', ['linear'], ['zoom'], 14, 12, 17, 14], 'symbol-spacing': drive ? 600 : 360, ...(drive ? { 'text-rotation-alignment': 'viewport', 'text-pitch-alignment': 'viewport' } : {}), 'text-max-angle': 30, 'text-padding': drive ? 24 : 6 }, text(drive ? C.text : C.sub, 2));
   if (!drive) {
     sym('poi', 'base', 'pois', 15.5, kinds('fuel', 'convenience', 'supermarket', 'parking', 'hospital', 'police', 'townhall', 'charging_station', 'post_office'), {
@@ -58,16 +59,20 @@ export function mapStyle({ mode = 'plan', night = false, car = 'large', url = '.
     sym('town', 'base', 'places', 14, ['all', kinds('neighbourhood', 'macrohood')], { 'text-field': ['get', 'name'], 'text-font': FONT, 'text-size': 12, 'text-padding': 12, 'text-letter-spacing': 0.06 }, text(C.sub));
   }
   sym('shield', 'names', 'names', 9, ['step', ['zoom'], ['all', ['has', 'num'], ['in', ['get', 'kind'], ['literal', ['exp', 'nat']]]], 12, ['has', 'num']], {
-    'symbol-placement': 'line', 'symbol-spacing': drive ? 420 : 340, 'icon-image': ['concat', ['get', 'kind'], S], 'icon-size': drive ? 1.05 : 0.85, 'icon-rotation-alignment': 'viewport', 'text-rotation-alignment': 'viewport', 'icon-pitch-alignment': 'viewport', 'text-pitch-alignment': 'viewport',
-    'text-field': ['get', 'num'], 'text-font': BOLD, 'text-size': ['case', ['>=', ['length', ['get', 'num']], 3], drive ? 12 : 9.5, drive ? 14 : 11.5], 'text-offset': ['match', ['get', 'kind'], 'nat', ['literal', [0, -0.18]], ['literal', [0, 0]]], 'icon-padding': 24, 'symbol-avoid-edges': true }, { 'text-color': night ? '#D6D2C8' : '#FFFFFF' });
+    'symbol-placement': 'line', 'symbol-spacing': drive ? 420 : 340, 'icon-image': ['concat', ['get', 'kind'], S], 'icon-size': drive ? 1.35 : 0.85, 'icon-rotation-alignment': 'viewport', 'text-rotation-alignment': 'viewport', 'icon-pitch-alignment': 'viewport', 'text-pitch-alignment': 'viewport',
+    'text-field': ['get', 'num'], 'text-font': BOLD, 'text-size': ['case', ['>=', ['length', ['get', 'num']], 3], drive ? 16 : 9.5, drive ? 18 : 11.5], 'text-offset': ['match', ['get', 'kind'], 'nat', ['literal', [0, -0.18]], ['literal', [0, 0]]], 'icon-padding': 24, 'symbol-avoid-edges': true }, { 'text-color': night ? '#D6D2C8' : '#FFFFFF' });
   sym('ward', 'base', 'places', 9, ['all', kinds('locality', 'borough'), ['<=', ['to-number', ['get', 'min_zoom'], 0], 12]], { 'text-field': ['get', 'name'], 'text-font': BOLD, 'text-size': drive ? 16 : ['interpolate', ['linear'], ['zoom'], 9, 13, 13, 16], 'text-letter-spacing': 0.1, 'text-padding': 16 }, { ...text(C.text, 2), 'text-opacity': ['interpolate', ['linear'], ['zoom'], 13.5, 1, 14.5, 0] });
   sym('station', 'base', 'pois', drive ? 13 : 12, ['==', ['get', 'kind'], 'station'], { 'icon-image': `station${S}`, 'icon-size': drive ? 0.95 : 0.8, 'text-field': ['get', 'name'], 'text-font': BOLD, 'text-size': drive ? 16 : 13, 'text-anchor': 'top', 'text-offset': [0, 0.85], 'icon-padding': 8, 'text-padding': 8 }, text(C.station, 2));
   if (drive) sym('route-sign', 'route', null, 14.5, ['!=', ['get', 'kind'], 'route'], {
     'icon-image': ['match', ['get', 'kind'], 'signal', `signal${S}`, 'crossing', `crossing${S}`, 'stop', `stop${S}`, 'store', `store${S}`, 'fuel', `fuel${S}`, ''], 'icon-size': 1, 'icon-allow-overlap': ['step', ['zoom'], false, 16, true],
     'text-field': ['coalesce', ['get', 'name'], ''], 'text-font': BOLD, 'text-size': 16, 'text-anchor': 'bottom', 'text-offset': [0, -0.7], 'text-optional': true, 'icon-pitch-alignment': 'viewport' }, text(C.text, 2));
-  // 運転用の駅: 広く見るときは全部、近づいたら経路の近くだけ
-  if (drive) { L.find((l) => l.id === 'station').maxzoom = 14.5; L.find((l) => l.id === 'route-sign').filter = ['!', ['in', ['get', 'kind'], ['literal', ['route', 'station']]]];
-    sym('route-station', 'route', null, 14.5, ['==', ['get', 'kind'], 'station'], { 'icon-image': `station${S}`, 'text-field': ['get', 'name'], 'text-font': BOLD, 'text-size': 16, 'text-anchor': 'top', 'text-offset': [0, 0.75], 'icon-pitch-alignment': 'viewport', 'text-pitch-alignment': 'viewport' }, text(C.station, 2)); }
+  // 運転用: 駅と番号は、縮めて見渡すとき（14 未満）だけ。近づいたら、経路の上の番号（route-shield）だけにする
+  if (drive) {
+    for (const id of ['station', 'shield']) L.find((l) => l.id === id).maxzoom = 14;
+    L.find((l) => l.id === 'route-sign').filter = ['!', ['in', ['get', 'kind'], ['literal', ['route', 'station', 'ref']]]];
+    sym('route-shield', 'route', null, 14, ['step', ['zoom'], ['all', ['==', ['get', 'kind'], 'ref'], ['get', 'far']], 16, ['==', ['get', 'kind'], 'ref']], { 'icon-image': ['concat', ['get', 'type'], S], 'icon-size': 1.35, 'icon-pitch-alignment': 'viewport', 'text-pitch-alignment': 'viewport', 'text-field': ['get', 'num'], 'text-font': BOLD,
+      'text-size': ['case', ['>=', ['length', ['get', 'num']], 3], 16, 18], 'text-offset': ['match', ['get', 'type'], 'nat', ['literal', [0, -0.18]], ['literal', [0, 0]]], 'text-allow-overlap': true, 'icon-allow-overlap': true }, { 'text-color': night ? '#D8D4CA' : '#FFFFFF' });
+  }
   return {
     version: 8, name: `navi-map ${mode} ${night ? 'night' : 'day'}`, glyphs: `${url}/assets/fonts/{fontstack}/{range}.pbf`, sprite: `${url}/assets/sprite`,
     sources: {

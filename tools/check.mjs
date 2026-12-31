@@ -1,5 +1,5 @@
 // 配色の検査（要件 A2・A3・A4 と、目の疲れの決まり E1〜E5）。外れたら 1 で終わる
-import { COLORS, CLASSES, WEIGHT } from '../style/tokens.mjs';
+import { COLORS, CLASSES, WEIGHT, MINZOOM } from '../style/tokens.mjs';
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 export const lum = (h) => { const [r, g, b] = rgb(h).map(lin); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
@@ -24,4 +24,5 @@ for (const [k, C] of Object.entries(COLORS)) {
 }
 const w = CLASSES.slice(1).map((c, i) => WEIGHT[c] / WEIGHT[CLASSES[i]]);
 console.log(); t('A2', '隣の格との太さの比が最小 ≥ 1.3', Math.min(...w), Math.min(...w) >= 1.3);
+t('A1', '運転用で幅 5.5 m 未満の道を出し始める縮尺 ≥ 16', Math.min(MINZOOM.drive.normal, MINZOOM.drive.narrow), MINZOOM.drive.normal >= 16 && MINZOOM.drive.narrow >= 16);
 process.exitCode = bad ? 1 : 0;

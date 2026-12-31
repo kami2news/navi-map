@@ -35,7 +35,8 @@ export const CLASSES = ['narrow', 'normal', 'wide', 'pref', 'national', 'highway
 export const WEIGHT = { narrow: 1, normal: 1.35, wide: 2, pref: 2.8, national: 3.8, highway: 5 };
 /** 縮尺ごとの倍率（この間はなめらかにつなぐ） */
 export const SCALE = { plan: [[8, 0.35], [11, 0.55], [13, 0.95], [14, 1.25], [16, 3]], drive: [[8, 0.4], [11, 0.65], [13, 1.05], [14, 1.4], [16, 3.4]] };
-/** 運転用で道を出し始める縮尺。細い道が密に並ぶと縞に見えて疲れるので、近づくまで出さない */
-export const MINZOOM = { plan: { highway: 7, national: 7, pref: 10, wide: 13, normal: 14, narrow: 15 }, drive: { highway: 7, national: 7, pref: 10, wide: 13, normal: 14, narrow: 15 } }; // MapLibre の filter は整数の段でしか切り替わらない
+/** 道を出し始める縮尺。細い道が密に並ぶと縞に見えて疲れるので、近づくまで出さない。
+ *  運転用は、幅 5.5 m 未満の道を 16（約 1/6,000）まで出さない（自工会の指針に合わせる。best-drivable-route の DEC-041） */
+export const MINZOOM = { plan: { highway: 7, national: 7, pref: 10, wide: 13, normal: 14, narrow: 15 }, drive: { highway: 7, national: 7, pref: 10, wide: 13, normal: 16, narrow: 16 } }; // MapLibre の filter は整数の段でしか切り替わらない
 /** 車の区分ごとの「とても狭い」境目（m、対面通行。best-drivable-route の docs/db-design.md の L4） */
 export const TIGHT_M = { kei: 2.08, small: 2.3, normal: 2.4, large: 2.5, xlarge: 2.6 };
