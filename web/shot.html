@@ -1,10 +1,10 @@
 <!doctype html><meta charset="utf-8"><link rel="stylesheet" href="vendor/maplibre-gl.css"><link rel="icon" href="data:,"><style>.maplibregl-ctrl-attrib{font-size:11px}.night .maplibregl-ctrl-attrib{background:#15171ACC;color:#A5A198}.night .maplibregl-ctrl-attrib a{color:inherit}html,body,#m{margin:0;height:100%}</style><div id="m"></div>
 <script type="module">
 import * as ml from './vendor/maplibre-gl.mjs';
-import { PMTiles, Protocol } from './vendor/pmtiles.mjs';
+import { partsProtocol } from './parts.mjs';
 import { mapStyle } from '../style/style.mjs';
 const url = new URL('..', location.href).href.replace(/\/$/, '');
-ml.addProtocol('pmtiles', new Protocol().tile);
+ml.addProtocol('pmtiles', partsProtocol(url).tile);
 const q = Object.fromEntries(new URLSearchParams(location.search));
 const routes = await (await fetch(url + '/data/routes-map.json')).json();
 const st = mapStyle({ mode: q.mode, night: q.night === '1', url });

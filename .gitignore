@@ -4,3 +4,5 @@ shots/
 src/
 __pycache__/
 data/*.pmtiles
+data/parts/
+data/parts.json

@@ -57,7 +57,7 @@ jobs:
       - name: 画面の検査（20 地点 × 3 縮尺 × 昼夜）
         run: |
           node tools/serve.mjs & sleep 1
-          CHROME=$(which google-chrome) python tools/regress.py http://localhost:8770 $(curl -fsI https://kami2news.github.io/navi-map/data/labels.pmtiles > /dev/null && echo https://kami2news.github.io/navi-map)
+          CHROME=$(which google-chrome) python tools/regress.py http://localhost:8770 $(curl -fsI https://kami2news.github.io/navi-map/data/version.json > /dev/null && echo https://kami2news.github.io/navi-map)
           python tools/weight.py || true
       - uses: actions/upload-artifact@v4
         if: always()
@@ -65,6 +65,7 @@ jobs:
       - name: 公開する物をまとめる
         run: |
           mkdir site && cp -r index.html spots.json style web assets data docs .nojekyll site/
+          rm site/data/*.pmtiles # 配るのは分けたもの（data/parts/）だけ
           printf '{"built":"%s","navi":"%s","map":"%s"}\n' "$(date -u +%FT%TZ)" "$NAVI_SHA" "${GITHUB_SHA::7}" > site/data/version.json
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }

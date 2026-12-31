@@ -9,7 +9,7 @@ async def main():
             for mode, z in (('plan', 14), ('plan', 12), ('drive', 17)):
                 g = await b.new_page(viewport=dict(width=390, height=640), device_scale_factor=2); n = {}
                 async def on(r):
-                    if '.pmtiles' in r.url: k = r.url.split('/')[-1].split('.')[0]; n[k] = n.get(k, 0) + int(r.headers.get('content-length', 0)); n['回'] = n.get('回', 0) + 1
+                    if '/data/parts/' in r.url: k = r.url.split('/')[-2].split('-')[0]; n[k] = n.get(k, 0) + int(r.headers.get('content-length', 0)); n['回'] = n.get('回', 0) + 1
                 g.on('response', lambda r: asyncio.ensure_future(on(r)))
                 await g.goto(f'{URL}/web/shot.html?spot=shutoko&mode={mode}&night=0&route=0&c={c}&z={z}')
                 await g.wait_for_function("document.title==='done'", timeout=60000); await g.wait_for_timeout(200)

@@ -10,4 +10,6 @@ $T -r1 -L names:build/part/all-names.geojsonl -L signs:build/part/all-signs.geoj
 # 背景（build/bg-*.pmtiles は go-pmtiles extract で切り出しておく）
 node --max-old-space-size=6000 tools/build-base.mjs
 go-pmtiles convert build/base.mbtiles data/base.pmtiles
+# 配る形（4 MB ずつ）に分ける
+node tools/split.mjs
 ls -l data

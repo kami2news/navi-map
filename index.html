@@ -1440,7 +1440,7 @@ body { margin: 0; }
 .nm__bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-md) var(--space-xl); padding: var(--space-md) var(--space-lg); border-bottom: 1px solid var(--stroke); }
 .nm__title { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; align-self: center; }
 .nm__f { display: flex; flex-direction: column; gap: var(--space-xs); }
-.nm__map { flex: 1; min-height: 0; }
+.nm__map { position: relative; flex: 1; min-height: 0; }
 .maplibregl-map { font: 400 12px/18px var(--font-sans); }
 .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib { max-width: calc(100vw - 16px); padding: 0 var(--space-xs); }
 [data-theme="dark"] .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib { background: var(--surface); color: var(--ink-secondary); }
@@ -1448,6 +1448,8 @@ body { margin: 0; }
 [data-theme="dark"] .maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: invert(1); }
 #map .maplibregl-ctrl-group button { width: 44px; height: 44px; }
 #map .maplibregl-canvas:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: -3px; }
+#map .nm__load { position: absolute; z-index: 2; top: var(--space-sm); left: var(--space-sm); margin: 0; padding: var(--space-sm) var(--space-md); background: var(--surface); border: 1px solid var(--stroke); border-radius: 4px; }
+#map .nm__load:empty { display: none; }
 /* 低い画面（横向き・400% の拡大）では、地図がつぶれないように全体を動かせるようにする */
 @media (max-height: 560px) { .nm { height: auto; min-height: 100dvh; } .nm__map { flex: 1 0 240px; } }
 @media (max-width: 639px) { .nm__bar { gap: var(--space-sm) var(--space-lg); } .nm__title { width: 100%; } }
@@ -1476,10 +1478,10 @@ body { margin: 0; }
 </div>
 <script type="module">
 import * as ml from './web/vendor/maplibre-gl.mjs';
-import { Protocol } from './web/vendor/pmtiles.mjs';
+import { partsProtocol } from './web/parts.mjs';
 import { mapStyle } from './style/style.mjs';
 const url = new URL('.', location.href).href.replace(/\/$/, '');
-ml.addProtocol('pmtiles', new Protocol().tile);
+ml.addProtocol('pmtiles', partsProtocol(url).tile);
 const [spots, routes] = await Promise.all(['spots.json', 'data/routes-map.json'].map(async (f) => (await fetch(`${url}/${f}`)).json()));
 const h = new Date().getHours(), AT = { tsurugamine: 0.47, shutoko: 0.45, utsunomiya: 0.42 };
 const st = { spot: 'tsurugamine', mode: 'plan', time: h >= 17 || h < 6 ? 'night' : 'day', car: 'large', ...Object.fromEntries([...new URLSearchParams(location.hash.slice(1))].filter(([k]) => ['spot', 'mode', 'time', 'car'].includes(k))) };
@@ -1517,6 +1519,19 @@ map.addControl(new ml.AttributionControl({ compact: false }), 'bottom-right');
 map.addControl(new ml.NavigationControl({ visualizePitch: true }), 'top-right');
 map.jumpTo(camera());
 globalThis.map = map; // 確認用
+// 道路の線だけ遅れることがある。道路のない地図に見えないよう、0.4 秒より長く待つときと、読めなかったときは知らせる
+const load = Object.assign(document.createElement('p'), { className: 'nm__load km1-spinner' }); load.setAttribute('role', 'status'); map.getContainer().append(load);
+let wait = null, failed = false;
+const tell = (t, ring) => { if (load.textContent === t) return; load.textContent = t; if (ring) load.prepend(Object.assign(document.createElement('span'), { className: 'km1-spinner__ring' })); };
+const roadsReady = () => { try { return map.isSourceLoaded('roads'); } catch { return false; } };
+const watch = () => {
+  if (roadsReady()) { clearTimeout(wait); wait = null; if (!failed) tell(''); return; }
+  wait ??= setTimeout(() => { wait = null; if (!failed && !roadsReady()) tell('道路を読み込んでいます', true); }, 400);
+};
+for (const e of ['sourcedataloading', 'sourcedata', 'moveend', 'idle']) map.on(e, watch);
+map.on('error', (e) => { console.error(e.error?.message || e); if (e.sourceId === 'roads') { failed = true; tell('道路を読めませんでした。通信を確かめて、ページを開き直してください。'); } });
+map.on('sourcedata', (e) => { if (e.sourceId === 'roads' && e.tile?.state === 'loaded') failed = false; });
+watch();
 function set(k, v) {
   if (st[k] === v) return;
   st[k] = v; paint(); map.setStyle(style(), { diff: true });

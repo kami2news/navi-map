@@ -12,7 +12,7 @@
 | 場所 | 中身 |
 |---|---|
 | `style/` | 色と太さ（`tokens.mjs`）と、地図のスタイル（`style.mjs`） |
-| `data/` | 見本の経路。地図の本体（`base`・`roads`・`labels` の PMTiles、合わせて約 260 MB）は GitHub Actions が作って公開する。リポジトリには入れない |
+| `data/` | 見本の経路。地図の本体（`base`・`roads`・`labels` の PMTiles、合わせて約 260 MB）は、4 MB ずつに分けて（`tools/split.mjs`、読む側は `web/parts.mjs`）GitHub Actions が作って公開する。リポジトリには入れない |
 | `assets/` | 書体（BIZ UDPGothic から作ったグリフ）と記号 |
 | `tools/` | 作る・検査する道具 |
 | `web/` | 見本のページの元と、描画の部品（MapLibre GL JS・PMTiles） |
@@ -23,7 +23,7 @@
 
 1. `best-drivable-route` を隣に置き、`npm ci`、`pip install osmium tippecanoe numpy pillow playwright`、go-pmtiles を入れる
 2. 素材: OpenStreetMap の関東（`kanto-latest.osm.pbf`）と、Protomaps の公開ファイルから切り出した関東（`build/bg-kanto.pmtiles`、縮尺 14 まで）
-3. `tools/osm-levels.py`（橋・高架の階層）→ `tools/osm-points.py`（駅と施設）→ `tools/build-roads.mjs`（道路・道路名・規制）→ `tools/build-tiles.sh`
+3. `tools/osm-levels.py`（橋・高架の階層）→ `tools/osm-points.py`（駅と施設）→ `tools/build-roads.mjs`（道路・道路名・規制）→ `tools/build-tiles.sh`（最後に、配る形に分ける）
 4. 検査: `check-ids.py`（番号の重なり）、`check-levels.mjs`（上下）、`check-stations.mjs`（駅名）、`check.mjs`（配色）、`regress.py`（120 枚の画面）、`weight.py`（1 画面の重さ）
 5. 書体と記号: `python3 tools/build-glyphs.py`（`src/` に BIZ UDPGothic の TTF が要る）、`python3 tools/build-sprite.py`
 
