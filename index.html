@@ -1446,6 +1446,10 @@ body { margin: 0; }
 [data-theme="dark"] .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib { background: var(--surface); color: var(--ink-secondary); }
 [data-theme="dark"] .maplibregl-ctrl-group { background: var(--surface); }
 [data-theme="dark"] .maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: invert(1); }
+#map .maplibregl-ctrl-group button { width: 44px; height: 44px; }
+#map .maplibregl-canvas:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: -3px; }
+/* 低い画面（横向き・400% の拡大）では、地図がつぶれないように全体を動かせるようにする */
+@media (max-height: 560px) { .nm { height: auto; min-height: 100dvh; } .nm__map { flex: 1 0 240px; } }
 @media (max-width: 639px) { .nm__bar { gap: var(--space-sm) var(--space-lg); } .nm__title { width: 100%; } }
 </style>
 <link rel="stylesheet" href="web/vendor/maplibre-gl.css"><link rel="icon" href="data:,"></head>
@@ -1468,7 +1472,7 @@ body { margin: 0; }
     <div class="nm__f"><span class="km1-label" id="l-time">時間</span><div role="radiogroup" aria-labelledby="l-time" class="km1-seg" data-key="time"><button type="button" role="radio" class="km1-seg__opt" data-value="day"><span>昼</span></button><button type="button" role="radio" class="km1-seg__opt" data-value="night"><span>夜</span></button></div></div>
     <div class="nm__f" id="f-car"><label class="km1-label" for="car">車の幅（とても狭い道を赤紫で示す）</label><select id="car" class="km1-select"><option value="kei">軽</option><option value="small">5 ナンバー</option><option value="normal">1.80 m まで</option><option value="large">1.90 m まで</option><option value="xlarge">1.90 m 超</option></select></div>
   </header>
-  <div id="map" class="nm__map" role="region" aria-label="地図"></div>
+  <div id="map" class="nm__map"></div>
 </div>
 <script type="module">
 import * as ml from './web/vendor/maplibre-gl.mjs';
@@ -1507,7 +1511,8 @@ const paint = () => {
 };
 paint();
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-map = new ml.Map({ container: 'map', style: style(), ...camera(), minZoom: 11, maxZoom: 19, maxPitch: 60, attributionControl: false });
+map = new ml.Map({ container: 'map', style: style(), ...camera(), minZoom: 11, maxZoom: 19, maxPitch: 60, attributionControl: false,
+  locale: { 'Map.Title': '見本の地図', 'NavigationControl.ZoomIn': '拡大', 'NavigationControl.ZoomOut': '縮小', 'NavigationControl.ResetBearing': '北を上に戻す' } });
 map.addControl(new ml.AttributionControl({ compact: false }), 'bottom-right');
 map.addControl(new ml.NavigationControl({ visualizePitch: true }), 'top-right');
 map.jumpTo(camera());
