@@ -14,7 +14,7 @@ export const COLORS = {
     ground: '#191B1D', water: '#22303A', green: '#1F2620', built: '#1E2022', bldg: '#26282A', rail: '#6B6961',
     highway: '#48745B', national: '#94573F', pref: '#806D3C', wide: '#6C6C68', normal: '#696965', narrow: '#4B4B48',
     case: null, text: '#CFCBC0', sub: '#A5A198', halo: '#191B1D', water_t: '#8AA2B2', station: '#AEBBCB',
-    route: '#F2C381', routeCase: '#191B1D', tight: '#9A5C70',
+    route: '#B3DBD7', routeCase: '#191B1D', tight: '#9A5C70',
   },
   // 運転用: 道は灰色に沈め、経路線を主役にする。格は太さで見せ、高速だけわずかに緑
   'drive-day': {
@@ -27,7 +27,7 @@ export const COLORS = {
     ground: '#15171A', water: '#1C272F', green: '#191F1B', built: '#15171A', bldg: null, rail: '#4A4945',
     highway: '#50705F', national: '#6F6C65', pref: '#6B6963', wide: '#686762', normal: '#656460', narrow: '#444340',
     case: null, text: '#CFCBC0', sub: '#A5A198', halo: '#15171A', water_t: '#7E94A3', station: '#A9B4C2',
-    route: '#F2C381', routeCase: '#15171A', tight: null,
+    route: '#B3DBD7', routeCase: '#15171A', tight: null,
   },
 };
 export const CLASSES = ['narrow', 'normal', 'wide', 'pref', 'national', 'highway'];
